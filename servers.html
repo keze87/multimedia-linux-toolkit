@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Los servicios del carpincho</title>
+		<link rel="icon" type="image/png" href="icon.png" />
+		<link
+			rel="icon"
+			href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦫</text></svg>"
+		/>
+		<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+		<script src="https://cdn.tailwindcss.com"></script>
+		<style>
+			@keyframes pulse-subtle {
+				0%,
+				100% {
+					opacity: 1;
+				}
+				50% {
+					opacity: 0.5;
+				}
+			}
+			.status-pinging {
+				animation: pulse-subtle 1.2s infinite;
+			}
+		</style>
+	</head>
+	<body
+		class="bg-stone-950 text-stone-200 font-sans min-h-screen p-6 md:p-10 flex flex-col justify-between selection:bg-amber-500 selection:text-black"
+	>
+		<div id="app" class="max-w-7xl mx-auto w-full">
+			<header class="flex flex-wrap items-center justify-between gap-4 mb-8 pb-6 border-b border-stone-800">
+				<div>
+					<h1 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight flex items-center gap-3">
+						<span>🦫</span> Los servicios del carpincho
+					</h1>
+				</div>
+
+				<div class="flex items-center gap-3 flex-wrap">
+					<div class="flex items-center gap-2 bg-stone-900 border border-stone-800 px-3 py-1.5 rounded-lg">
+						<label for="host-mode" class="text-xs uppercase font-bold text-stone-400">Acceso:</label>
+						<select
+							id="host-mode"
+							v-model="hostMode"
+							class="bg-stone-800 text-amber-400 text-xs font-semibold rounded px-2 py-1 focus:outline-none border border-stone-700 cursor-pointer"
+						>
+							<option value="path">Ruta directa (/path o IP/path)</option>
+							<option value="rog">Subdominio (.media.local)</option>
+							<option value="sslip">Remoto (.sslip.io)</option>
+							<option value="localhost">Local (.localhost)</option>
+							<option value="port">Puerto directo (:puerto)</option>
+						</select>
+					</div>
+
+					<button
+						type="button"
+						@click="checkAllStatus"
+						:disabled="isChecking"
+						class="bg-stone-900 hover:bg-stone-800 text-stone-200 text-xs font-medium py-2 px-3 rounded-lg border border-stone-800 flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
+						title="Verificar conectividad de todos los servicios"
+					>
+						<svg
+							class="w-4 h-4 text-amber-500"
+							:class="{ 'animate-spin': isChecking }"
+							fill="none"
+							stroke="currentColor"
+							viewBox="0 0 24 24"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+							></path>
+						</svg>
+						<span>{{ isChecking ? 'Chequeando...' : 'Recargar estados' }}</span>
+					</button>
+
+					<span v-if="lastChecked" class="text-xs text-stone-500 font-mono hidden sm:inline">
+						Última: {{ lastChecked }}
+					</span>
+				</div>
+			</header>
+
+			<main class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+				<div
+					v-for="service in services"
+					:key="service.id"
+					class="relative bg-stone-900/90 rounded-xl border border-stone-800 overflow-hidden shadow-xl hover:border-stone-700 hover:shadow-2xl transition-all duration-200 flex flex-col group cursor-pointer"
+				>
+					<div class="relative h-40 overflow-hidden bg-stone-800 pointer-events-none">
+						<img
+							v-if="!service.imgError"
+							:src="service.displayCover || service.cover"
+							:alt="service.name"
+							loading="lazy"
+							decoding="async"
+							@error="service.imgError = true"
+							class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75 group-hover:opacity-90"
+						/>
+						<div
+							v-else
+							class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-stone-850 to-stone-950 text-stone-500 select-none p-4 text-center"
+						>
+							<span class="text-4xl mb-1 filter drop-shadow">{{ service.emoji }}</span>
+							<span class="text-xs font-mono uppercase tracking-wider text-stone-400 font-semibold">{{ service.name }}</span>
+						</div>
+						<div
+							class="absolute inset-0 bg-gradient-to-t from-stone-900 via-stone-900/40 to-transparent"
+						></div>
+
+						<div class="absolute top-3 right-3 flex items-center gap-2">
+							<span
+								v-if="service.status === 'online'"
+								class="bg-emerald-950/90 text-emerald-400 border border-emerald-700/60 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-md shadow"
+							>
+								<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+							</span>
+							<span
+								v-else-if="service.status === 'offline'"
+								class="bg-rose-950/90 text-rose-400 border border-rose-700/60 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-md shadow"
+							>
+								<span class="w-2 h-2 rounded-full bg-rose-500"></span>
+								Offline
+							</span>
+							<span
+								v-else
+								class="bg-amber-950/90 text-amber-400 border border-amber-700/60 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-md shadow status-pinging"
+							>
+								<span class="w-2 h-2 rounded-full bg-amber-400"></span>
+								Chequeando...
+							</span>
+						</div>
+
+						<div class="absolute bottom-3 left-4 flex items-center gap-2">
+							<span class="text-2xl">{{ service.emoji }}</span>
+							<!-- <span
+								class="bg-black/70 text-stone-300 font-mono text-xs px-2 py-0.5 rounded border border-stone-700/60 backdrop-blur-sm"
+								title="Puerto local"
+							>
+								:{{ service.port }}
+							</span> -->
+						</div>
+					</div>
+
+					<div class="p-5 flex-1 flex flex-col justify-between">
+						<div>
+							<div class="flex items-baseline justify-between mb-1">
+								<h2 class="text-xl font-bold text-white group-hover:text-amber-400 transition-colors">
+									{{ service.name }}
+								</h2>
+							</div>
+							<p class="text-stone-400 text-sm leading-relaxed mb-4">{{ service.description }}</p>
+						</div>
+
+						<div class="pt-4 border-t border-stone-800/80 flex flex-col gap-3">
+							<!-- Contenedor con z-10 para aislar el botón de copiar del clic general de la card -->
+							<div
+								class="relative z-10 flex items-center justify-between text-xs text-stone-400 font-mono bg-stone-950/80 p-2 rounded-lg border border-stone-800/80"
+							>
+								<span class="truncate max-w-[210px] sm:max-w-[240px]" :title="getServiceUrl(service)">
+									{{ getServiceUrl(service) }}
+								</span>
+								<button
+									type="button"
+									@click.stop="copyUrl(getServiceUrl(service), service)"
+									class="hover:text-amber-400 text-stone-500 transition-colors ml-2 p-1 flex items-center gap-1.5 cursor-pointer"
+									:title="service.copied ? '¡Copiado!' : 'Copiar URL'"
+								>
+									<span v-if="service.copied" class="text-[10px] text-emerald-400 font-sans font-bold">¡Copiado!</span>
+									<svg v-if="!service.copied" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+										<path
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											stroke-width="2"
+											d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+										></path>
+									</svg>
+									<svg v-else class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+									</svg>
+								</button>
+							</div>
+
+							<!-- El pseudo-elemento after:absolute after:inset-0 expande el área clickeable a toda la card -->
+							<a
+								:href="getServiceUrl(service)"
+								rel="noopener noreferrer"
+								class="w-full bg-stone-800 group-hover:bg-amber-600 text-stone-200 group-hover:text-white text-sm font-semibold py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-all duration-150 shadow-md group/btn after:absolute after:inset-0"
+							>
+								<span>Abrir servicio</span>
+								<svg
+									class="w-4 h-4 transform group-hover:translate-x-1 transition-transform"
+									fill="none"
+									stroke="currentColor"
+									viewBox="0 0 24 24"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M14 5l7 7m0 0l-7 7m7-7H3"
+									></path>
+								</svg>
+							</a>
+						</div>
+					</div>
+				</div>
+			</main>
+		</div>
+
+		<footer class="max-w-6xl mx-auto w-full mt-12 text-center text-xs text-stone-600 font-mono">🦫 CEH</footer>
+
+		<script>
+			const { createApp, ref, onMounted, onUnmounted, watch } = Vue;
+
+			// --- Client-Side Image Cache via IndexedDB & Memory ObjectURLs ---
+			const IMAGE_DB_NAME = "carpincho_servers_img_cache";
+			const IMAGE_STORE_NAME = "covers";
+			const DB_VERSION = 1;
+
+			const openImageDB = () => {
+				return new Promise((resolve) => {
+					if (typeof window === "undefined" || !window.indexedDB) {
+						return resolve(null);
+					}
+					const request = indexedDB.open(IMAGE_DB_NAME, DB_VERSION);
+					request.onupgradeneeded = (e) => {
+						const db = e.target.result;
+						if (!db.objectStoreNames.contains(IMAGE_STORE_NAME)) {
+							db.createObjectStore(IMAGE_STORE_NAME, { keyPath: "url" });
+						}
+					};
+					request.onsuccess = (e) => resolve(e.target.result);
+					request.onerror = () => resolve(null);
+				});
+			};
+
+			const getCachedImageBlob = (db, url) => {
+				if (!db) return Promise.resolve(null);
+				return new Promise((resolve) => {
+					try {
+						const tx = db.transaction(IMAGE_STORE_NAME, "readonly");
+						const store = tx.objectStore(IMAGE_STORE_NAME);
+						const req = store.get(url);
+						req.onsuccess = () => {
+							if (req.result && req.result.blob) {
+								resolve(req.result.blob);
+							} else {
+								resolve(null);
+							}
+						};
+						req.onerror = () => resolve(null);
+					} catch {
+						resolve(null);
+					}
+				});
+			};
+
+			const setCachedImageBlob = (db, url, blob) => {
+				if (!db || !blob) return;
+				try {
+					const tx = db.transaction(IMAGE_STORE_NAME, "readwrite");
+					const store = tx.objectStore(IMAGE_STORE_NAME);
+					store.put({ url, blob, cachedAt: Date.now() });
+				} catch (e) {
+					console.warn("Error guardando imagen en IndexedDB:", e);
+				}
+			};
+
+			const objectUrlCache = new Map();
+
+			const resolveCachedImage = async (url) => {
+				if (!url) return url;
+				if (objectUrlCache.has(url)) {
+					return objectUrlCache.get(url);
+				}
+				const db = await openImageDB();
+				const cachedBlob = await getCachedImageBlob(db, url);
+				if (cachedBlob) {
+					const objUrl = URL.createObjectURL(cachedBlob);
+					objectUrlCache.set(url, objUrl);
+					return objUrl;
+				}
+
+				try {
+					const res = await fetch(url);
+					if (res.ok) {
+						const blob = await res.blob();
+						setCachedImageBlob(db, url, blob);
+						const objUrl = URL.createObjectURL(blob);
+						objectUrlCache.set(url, objUrl);
+						return objUrl;
+					}
+				} catch {
+					// Fallback silencioso si fetch falla
+				}
+				return url;
+			};
+
+			createApp({
+				setup() {
+					// Helper para obtener el host actual (IP o dominio) desde el navegador
+					const getCurrentHost = () => {
+						if (typeof window !== "undefined" && window.location && window.location.hostname) {
+							const hn = window.location.hostname;
+							return hn.includes(":") && !hn.startsWith("[") ? `[${hn}]` : hn;
+						}
+						return "localhost";
+					};
+
+					const isIpAddress = (host) => {
+						const clean = host.replace(/^\[|\]$/g, "");
+						return /^(\d{1,3}\.){3}\d{1,3}$/.test(clean) || clean.includes(":");
+					};
+
+					// Detección automática del modo según el hostname de acceso
+					const detectDefaultMode = () => {
+						if (typeof window === "undefined" || !window.location) return "path";
+						const hn = window.location.hostname || "";
+						if (hn.includes(".sslip.io")) return "sslip";
+						if (hn.endsWith(".media.local") || hn === "media.local") return "rog";
+						if (hn.endsWith(".localhost") || hn === "localhost") return "localhost";
+						return "path";
+					};
+
+					const hostMode = ref(localStorage.getItem("carpincho.hostMode") || detectDefaultMode());
+
+					const services = ref([
+						{
+							id: "rockola",
+							name: "La rockola del carpincho",
+							emoji: "📻",
+							port: 17290,
+							subdomain: "rockola",
+							path: "/rockola/",
+							description: "La estación musical del carpincho: streaming, y control remoto.",
+							cover: "/img.carpincho.jpg",
+							displayCover: null,
+							status: "checking",
+							imgError: false,
+							copied: false,
+						},
+						{
+							id: "dragon",
+							name: "Las series del dr@gón",
+							emoji: "🐉",
+							port: 17296,
+							subdomain: "dragon",
+							path: "/dragon/",
+							description:
+								"Un dr@gón legendario se toma un descanso, para maratonear sus series favoritas.",
+							cover: "/img.dragon.jpg",
+							displayCover: null,
+							status: "checking",
+							imgError: false,
+							copied: false,
+						},
+						{
+							id: "links",
+							name: "Los links del carpincho",
+							emoji: "📼",
+							port: 17292,
+							subdomain: "url",
+							path: "/url/",
+							description: "El rincón de 'ver más tarde' del carpincho para acumular videos de YouTube.",
+							cover: "/img.links.jpg",
+							displayCover: null,
+							status: "checking",
+							imgError: false,
+							copied: false,
+						},
+						{
+							id: "dufs",
+							name: "El baúl del carpincho",
+							emoji: "📂",
+							port: 17298,
+							subdomain: "dufs",
+							path: null,
+							description: "El baúl digital: servidor ligero para subir, explorar y compartir archivos (Dufs).",
+							cover: "/img.dufs.jpg",
+							displayCover: null,
+							status: "checking",
+							imgError: false,
+							copied: false,
+						},
+					]);
+
+					const getServiceUrl = (service) => {
+						const host = getCurrentHost();
+						switch (hostMode.value) {
+							case "path":
+								if (service.path) {
+									return `http://${host}${service.path}`;
+								}
+								return `http://${host}:${service.port}`;
+							case "sslip":
+								if (isIpAddress(host)) {
+									return `http://${service.subdomain}.${host}.sslip.io`;
+								}
+								if (host.includes(".sslip.io")) {
+									const baseIp = host
+										.replace(/\.sslip\.io$/, "")
+										.split(".")
+										.slice(-4)
+										.join(".");
+									return `http://${service.subdomain}.${baseIp}.sslip.io`;
+								}
+								return `http://${service.subdomain}.${host}.sslip.io`;
+							case "localhost":
+								return `http://${service.subdomain}.localhost`;
+							case "port":
+								return `http://${host}:${service.port}`;
+							case "rog":
+							default:
+								return service.subdomain
+									? `http://${service.subdomain}.media.local`
+									: `http://media.local${service.path || ""}`;
+						}
+					};
+
+					const isChecking = ref(false);
+					const lastChecked = ref("");
+
+					// Persistir el modo de acceso elegido
+					watch(hostMode, (val) => {
+						localStorage.setItem("carpincho.hostMode", val);
+					});
+
+					// Chequeo de estado HTTP dinámico.
+					// Intenta primero la URL resuelta según el modo de acceso (ej. /rockola/ o subdominio),
+					// y si falla, hace fallback directo al puerto para confirmar vida del proceso.
+					const checkStatus = async (service) => {
+						service.status = "checking";
+						const host = getCurrentHost();
+						const primaryUrl = getServiceUrl(service);
+						const fallbackUrl = `http://${host}:${service.port}`;
+
+						try {
+							await fetch(primaryUrl, {
+								method: "GET",
+								mode: "no-cors",
+								cache: "no-cache",
+								signal: AbortSignal.timeout(2500),
+							});
+							service.status = "online";
+						} catch {
+							if (primaryUrl !== fallbackUrl) {
+								try {
+									await fetch(fallbackUrl, {
+										method: "GET",
+										mode: "no-cors",
+										cache: "no-cache",
+										signal: AbortSignal.timeout(2000),
+									});
+									service.status = "online";
+									return;
+								} catch {
+									// Falló también el puerto directo
+								}
+							}
+							service.status = "offline";
+						}
+					};
+
+					const checkAllStatus = async () => {
+						if (isChecking.value) return;
+						isChecking.value = true;
+						await Promise.all(services.value.map(checkStatus));
+						isChecking.value = false;
+						lastChecked.value = new Date().toLocaleTimeString("es-AR", {
+							hour: "2-digit",
+							minute: "2-digit",
+						});
+					};
+
+					const copyUrl = async (url, service) => {
+						try {
+							if (navigator.clipboard && window.isSecureContext) {
+								await navigator.clipboard.writeText(url);
+							} else {
+								const textArea = document.createElement("textarea");
+								textArea.value = url;
+								textArea.style.position = "fixed";
+								textArea.style.opacity = "0";
+								document.body.appendChild(textArea);
+								textArea.focus();
+								textArea.select();
+								document.execCommand("copy");
+								document.body.removeChild(textArea);
+							}
+							service.copied = true;
+							setTimeout(() => {
+								service.copied = false;
+							}, 1800);
+						} catch (e) {
+							console.warn("Clipboard copy failed", e);
+						}
+					};
+
+					const loadCovers = async () => {
+						await Promise.all(
+							services.value.map(async (service) => {
+								if (service.cover) {
+									try {
+										const cached = await resolveCachedImage(service.cover);
+										if (cached) {
+											service.displayCover = cached;
+										}
+									} catch {
+										// Fallback a URL original
+									}
+								}
+							})
+						);
+					};
+
+					let intervalId = null;
+
+					onMounted(() => {
+						loadCovers();
+						checkAllStatus();
+						// Re-chequear cada 10 minutos
+						intervalId = setInterval(checkAllStatus, 10 * 60 * 1000);
+					});
+
+					onUnmounted(() => {
+						if (intervalId) clearInterval(intervalId);
+					});
+
+					return {
+						hostMode,
+						services,
+						isChecking,
+						lastChecked,
+						getServiceUrl,
+						checkAllStatus,
+						copyUrl,
+					};
+				},
+			}).mount("#app");
+		</script>
+	</body>
+</html>

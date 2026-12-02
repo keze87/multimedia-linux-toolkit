@@ -1,0 +1,12 @@
+{
+  "default_ports": [17298, 7777, 80],
+  "default_host": "127.0.0.1",
+  "profiles": {
+    "LOCAL": {
+      "host": "127.0.0.1",
+      "port": 17298,
+      "user": "",
+      "password": ""
+    }
+  }
+}
