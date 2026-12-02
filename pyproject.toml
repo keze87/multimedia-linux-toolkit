@@ -1,0 +1,17 @@
+[project]
+name = "multimedia-cli-toolkit"
+version = "0.1.0"
+description = "Suite de utilidades CLI y PyQt6 para análisis acústico, gestión multimedia y seguridad."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 120
+indent-width = 4
+
+[tool.ruff.format]
+indent-style = "tab"
