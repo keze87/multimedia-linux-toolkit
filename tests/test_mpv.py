@@ -216,3 +216,11 @@ def test_obtener_prefijo_red_fallback_total():
 		mock_sock_cls.return_value = mock_sock
 		prefijo = mpv.obtener_prefijo_red()
 		assert prefijo == "192.168.0."
+
+
+def test_mpv_usa_carpincho_data_dir():
+	from carpincho_paths import get_data_dir
+
+	data_dir = get_data_dir()
+	assert Path(mpv.LOG_FILE).parent == data_dir
+	assert Path(mpv.ARCHIVO_ESTADO).parent == data_dir
