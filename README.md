@@ -30,3 +30,18 @@ Todas las utilidades usan `carpincho_paths.py` para resolver `~/.config/carpinch
 pip install -r requirements.txt
 pytest
 ```
+
+### Dependencias del sistema (binarios externos)
+
+Según las herramientas que uses, necesitás tener en el `PATH`:
+
+- **`ffmpeg` y `ffprobe`**: requeridos por `spectogram.py`, `audiodiff.py`, `musictom4a.py` y `art.py`.
+- **`fpcalc`** (`chromaprint`): requerido por `musictom4a.py` y opcional en `audiodiff.py` / `art.py` (AcoustID).
+- **`mpv`** (o `vlc`): requerido por `mpv.py`.
+- **`magick` / `convert`** (ImageMagick) y un gestor de fondos (`feh`, `swaybg`, `plasma-apply-wallpaperimage`, `gsettings`): requeridos por `wallhaven.py`.
+- **`git`** (y `pacman` en Arch Linux si se auditan paquetes instalados): requerido por `auditor_aur_carpincho.py`.
+
+### Dependencias Python opcionales
+
+- `pyacoustid`: reconocimiento de huellas acústicas en `art.py`.
+- `pydbus`: integración MPRIS en escritorio Linux para `art.py`.

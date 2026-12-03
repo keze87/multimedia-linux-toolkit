@@ -35,8 +35,11 @@ import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 
+from carpincho_paths import get_data_dir, load_service_config
+
 # --- 🧉 Logging Chill ---
-LOG_FILE = os.path.expanduser("~/.mpv_browser.log")
+_DATA_DIR = get_data_dir()
+LOG_FILE = str(_DATA_DIR / "mpv_browser.log")
 logging.basicConfig(
 	filename=LOG_FILE,
 	level=logging.ERROR,
@@ -68,8 +71,6 @@ RESET = "\033[0m"
 # =============================================================================
 # ⚙️  CONFIGURACIÓN — editá esta sección
 # =============================================================================
-
-from carpincho_paths import load_service_config
 
 _MPV_CFG = load_service_config("mpv")
 
@@ -114,7 +115,7 @@ MODO_ORDEN = "size"
 
 # =============================================================================
 
-ARCHIVO_ESTADO = os.path.expanduser("~/.mpv_browser_state.json")
+ARCHIVO_ESTADO = str(_DATA_DIR / "mpv_browser_state.json")
 
 EXT_MULTIMEDIA = {
 	"video": {
