@@ -13,7 +13,7 @@
 - Every script must have a docstring at the start explaining what it does and how to use it.
 - Every comment must be in Argentine Spanish.
 - Carpincho-inspired colorscheme.
-- Conventional commits with friendly Argentine tone; never add `Co-Authored-By` or AI attribution.
+- Conventional commits with title AND body in Argentine Spanish (friendly Argentine tone); always commit after completing a verified change, and never add `Co-Authored-By` or AI attribution.
 
 ---
 
