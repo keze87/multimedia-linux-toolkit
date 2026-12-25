@@ -45,3 +45,9 @@ Según las herramientas que uses, necesitás tener en el `PATH`:
 
 - `pyacoustid`: reconocimiento de huellas acústicas en `art.py`.
 - `pydbus`: integración MPRIS en escritorio Linux para `art.py`.
+
+---
+
+## 🤖 Metodología de desarrollo
+
+El código de este proyecto fue generado con asistencia de inteligencia artificial, bajo dirección humana continua en arquitectura, diseño de producto y revisión técnica. No se trata de generación sin control.
